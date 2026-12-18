@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>キャンセル手続き</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Cormorant+Garamond:ital,wght@1,500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --accent:#7E4D3F; --accent-dark:#6A3F33; --soft:#EEE6DC; --ink:#2A2522; --sub:#7A706A; --line:#DDD4C8;
+    --bg:#F8F6F1; --beige:#EDE6DD; --card:#FDFBF7; --ok:#5E7A55; --ng:#A8433A;
+    --serif:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+    --sans:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;
+    --en:"Cormorant Garamond","Times New Roman",serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%;line-height:1.8;letter-spacing:.02em}
+  .brandbar{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--bg)}
+  .logo{width:40px;height:40px;border-radius:50%;border:1px solid #C9B6A3;display:grid;place-items:center;flex:none}
+  .brandname{font-family:var(--serif);font-size:20px;font-weight:700;line-height:1.2;letter-spacing:.12em}
+  .brandname small{display:block;font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.28em;color:var(--ink)}
+  .eyebrow{display:flex;align-items:center;gap:14px;color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.3em;margin:0 0 10px}
+  .eyebrow::before{content:"";width:28px;height:1px;background:var(--accent)}
+  .serif{font-family:var(--serif)}
+
+  .wrap{max-width:560px;margin:0 auto;padding:36px 22px 64px}
+  h1{font-family:var(--serif);font-size:28px;margin:0 0 22px;letter-spacing:.12em}
+  .card{background:var(--card);border:1px solid var(--line);padding:24px 22px;margin-bottom:16px}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px} dt{color:var(--sub)} dd{margin:0}
+  .fee{text-align:center;padding:18px;background:var(--beige);margin:20px 0}
+  .fee b{display:block;font-family:var(--serif);font-size:30px;font-weight:700}
+  .policy{font-size:12px;color:var(--sub)}
+  .btn{display:block;width:100%;padding:16px;font-size:16px;font-weight:700;border:1px solid var(--ng);border-radius:2px;background:transparent;color:var(--ng);cursor:pointer;font-family:inherit;margin-top:18px}
+  .btn:disabled{opacity:.5}
+  .msg{text-align:center}
+  .err{color:var(--ng);text-align:center;margin-top:10px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="brandbar"><div class="logo"><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="#8A5442" stroke-width="1.4"><ellipse cx="9" cy="11" rx="7" ry="8.5" transform="rotate(-18 9 11)"/><ellipse cx="15" cy="11" rx="7" ry="8.5" transform="rotate(18 15 11)"/></svg></div><div class="brandname" id="brand">きっかけの会<small id="brandEn">KIKKAKE NO KAI</small></div></div>
+<div class="wrap">
+  <p class="eyebrow">CANCEL</p>
+  <h1>キャンセル手続き</h1>
+  <div id="app" class="card msg">読み込み中…</div>
+</div>
+<script>
+const BOOT = { token: new URLSearchParams(location.search).get('t') || '', api: 'https://script.google.com/macros/s/AKfycbzOblmG6dU49yf68-LbCeiSkj5FQ8l7k2NMoPJNsYZ909L_NTsn2MDP5JhBCuSsIucc/exec' };
+function call(fn, ...args) {
+  if (window.google && google.script && google.script.run)
+    return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+  return fetch(BOOT.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) }).then(r => r.json());
+}
+async function api(fn, ...args) {
+  let r; try { r = await call(fn, ...args); } catch (e) { throw new Error('通信に失敗しました。もう一度お試しください。'); }
+  if (!r || !r.ok) throw new Error((r && r.error) || 'エラーが発生しました。');
+  return r.data;
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen = n => '¥' + Number(n || 0).toLocaleString('ja-JP');
+const app = document.getElementById('app');
+
+(async function () {
+  try {
+    const d = await api('api_getCancelInfo', BOOT.token);
+    if (d.brand) {
+      document.getElementById('brand').firstChild.textContent = d.brand.name || ''; document.getElementById('brandEn').textContent = d.brand.nameEn || '';
+      if (d.brand.accentColor) document.documentElement.style.setProperty('--accent', d.brand.accentColor);
+    }
+    const fee = n => n > 0 ? yen(n) : 'なし';
+    const info = `<dl>
+      <dt>イベント</dt><dd>${esc(d.event.title)}</dd>
+      <dt>日時</dt><dd>${esc(d.event.dateLabel)} ${esc(d.event.startTime)}〜</dd>
+      <dt>会場</dt><dd>${esc(d.event.venue)}</dd>
+      <dt>予約ID</dt><dd>${esc(d.bookingId)}</dd>
+      <dt>参加者</dt><dd>${d.people.map(p => `${esc(p.name)} 様（${esc(p.gender)}）${p.status === 'キャンセル' ? '<small style="color:var(--sub)">キャンセル済</small>' : ''}`).join('<br>')}</dd></dl>`;
+    app.classList.remove('msg');
+    if (d.allCancelled) { app.innerHTML = info + `<div class="fee">この予約はキャンセル済みです<b>キャンセル料 ${fee(d.cancelledFee)}</b></div>`; return; }
+    if (!d.canCancel) { app.innerHTML = info + `<p class="err">${esc(d.reason)}</p>`; return; }
+    const n = d.people.filter(p => p.status !== 'キャンセル').length;
+    app.innerHTML = info + `
+      <div class="fee">今キャンセルした場合のキャンセル料${n > 1 ? `（${n}名分）` : ''}<b>${d.totalFee > 0 ? yen(d.totalFee) : '無料'}</b></div>
+      <p class="policy" style="white-space:pre-wrap">キャンセル規定\n${esc(d.policyText)}</p>
+      ${d.totalFee > 0 ? `<p class="policy">${esc(d.cancelPaymentNote)}</p>` : ''}
+      ${n > 1 ? '<p class="policy">一部の方だけキャンセルする場合は、確定メールへの返信またはInstagramのDMでご連絡ください。</p>' : ''}
+      <button class="btn" id="go">${n > 1 ? n + '名分の' : ''}予約をキャンセルする</button><div class="err" id="err"></div>`;
+    document.getElementById('go').onclick = async (e) => {
+      if (!confirm('本当にキャンセルしますか？この操作は取り消せません。')) return;
+      e.target.disabled = true; e.target.textContent = '処理中…';
+      try {
+        const r = await api('api_cancelBooking', BOOT.token);
+        app.classList.add('msg');
+        app.innerHTML = `<p class="serif" style="font-size:21px;font-weight:700">キャンセルを受け付けました</p>
+          <p>キャンセル料：${fee(r.cancelFee)}<br>${r.cancelFee > 0 ? esc(d.cancelPaymentNote) + '<br>' : ''}確認メールをお送りしました。<br>またの機会にお会いできるのを楽しみにしています。</p>`;
+      } catch (ex) { e.target.disabled = false; e.target.textContent = '予約をキャンセルする'; document.getElementById('err').textContent = ex.message; }
+    };
+  } catch (e) { app.innerHTML = esc(e.message); }
+})();
+</script>
+</body>
+</html>
