@@ -258,6 +258,7 @@ function renderForm(ev) {
     <p class="hint" style="margin:0">ご友人と参加される場合は、代表の方が入力し、下の「一緒に参加する方を追加」から全員分をご登録ください。</p>
     <label class="f">性別<span class="req">必須</span></label>
     <div class="gender" id="g0">${genderButtons(ev)}</div>
+    ${ev.pausedMale || ev.pausedFemale ? `<p class="hint">${ev.pausedMale ? '男性' : '女性'}のお申し込みは、男女の人数バランスを調整するため一時的に止めています。${ev.pausedMale ? '女性' : '男性'}のお申し込みが増えると自動で再開します。キャンセル待ちはInstagramのDMで受け付けています。</p>` : ''}
     <label class="f" for="name">お名前<span class="req">必須</span><small>漢字フルネーム</small></label>
     <input type="text" id="name" name="name" autocomplete="name" maxlength="40" placeholder="長野 太郎">
     <label class="f" for="age">年齢<span class="req">必須</span></label>
@@ -296,8 +297,9 @@ function renderForm(ev) {
 function genderButtons(ev, sel) {
   return ['女性', '男性'].map(g => {
     const open = g === '女性' ? ev.openFemale : ev.openMale;
+    const paused = g === '女性' ? ev.pausedFemale : ev.pausedMale;
     const price = g === '女性' ? ev.priceFemale : ev.priceMale, age = g === '女性' ? ev.ageFemale : ev.ageMale;
-    return `<button type="button" data-g="${g}" class="${sel === g ? 'on' : ''}" ${open ? '' : 'disabled'}>${g}<small>${open ? yen(price) + '・' + esc(age) : '満員'}</small></button>`;
+    return `<button type="button" data-g="${g}" class="${sel === g ? 'on' : ''}" ${open ? '' : 'disabled'}>${g}<small>${open ? yen(price) + '・' + esc(age) : paused ? '調整中' : '満員'}</small></button>`;
   }).join('');
 }
 function bindGender(box, onPick) {
