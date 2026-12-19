@@ -438,6 +438,7 @@ async function submit(e) {
 
 function renderDone(r) {
   window.scrollTo(0, 0);
+  const hero = $('#hero'); if (hero) { hero.style.display = 'none'; const v = $('#heroVideo'); if (v) v.pause(); }
   $('#pageTitle').textContent = 'お申し込み完了';
   app.innerHTML = `<section class="card done">
     ${PHOTOS[2] ? `<img class="done-photo" src="${PHOTOS[2].src}" alt="${esc(PHOTOS[2].alt)}">` : '<div class="check">✓</div>'}
