@@ -23,6 +23,7 @@
   .brandname small{display:block;font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.28em;color:var(--ink)}
   .eyebrow{display:flex;align-items:center;gap:14px;color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.3em;margin:0 0 10px}
   .eyebrow::before{content:"";width:28px;height:1px;background:var(--accent)}
+  .eyebrow.center{justify-content:center;padding-left:.3em}.eyebrow.center::before{display:none}
   .serif{font-family:var(--serif)}
 
   .wrap{max-width:600px;margin:0 auto;padding:28px 22px 72px}
@@ -442,7 +443,7 @@ function renderDone(r) {
   $('#pageTitle').textContent = 'お申し込み完了';
   app.innerHTML = `<section class="card done">
     ${PHOTOS[2] ? `<img class="done-photo" src="${PHOTOS[2].src}" alt="${esc(PHOTOS[2].alt)}">` : '<div class="check">✓</div>'}
-    <p class="eyebrow" style="justify-content:center">THANK YOU</p><h2>ご予約が確定しました</h2>
+    <p class="eyebrow center">THANK YOU</p><h2>ご予約が確定しました</h2>
     <p>${esc(r.event.title)}<br>${esc(r.event.dateLabel)} ${esc(r.event.startTime)}〜<br>${esc(r.event.venue)}</p>
     <p>${r.people.map(p => esc(p.name) + ' 様（' + esc(p.gender) + '）参加費 <b>' + yen(p.price) + '</b>').join('<br>')}<br><small>（当日現金払い）</small></p>
     <div>予約ID</div><div class="id">${esc(r.bookingId)}</div>
