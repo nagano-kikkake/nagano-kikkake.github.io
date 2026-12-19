@@ -444,12 +444,13 @@ function renderDone(r) {
   app.innerHTML = `<section class="card done">
     ${PHOTOS[2] ? `<img class="done-photo" src="${PHOTOS[2].src}" alt="${esc(PHOTOS[2].alt)}">` : '<div class="check">✓</div>'}
     <p class="eyebrow center">THANK YOU</p><h2>ご予約が確定しました</h2>
+    <p class="mailnote">※当日の流れや開催場所の情報を確定メールに記載しております。必ずご確認をお願いします。</p>
     <p>${esc(r.event.title)}<br>${esc(r.event.dateLabel)} ${esc(r.event.startTime)}〜<br>${esc(r.event.venue)}</p>
     <p>${r.people.map(p => esc(p.name) + ' 様（' + esc(p.gender) + '）参加費 <b>' + yen(p.price) + '</b>').join('<br>')}<br><small>（当日現金払い）</small></p>
     <div>予約ID</div><div class="id">${esc(r.bookingId)}</div>
     <p style="font-size:14px;color:var(--sub)">確定メールを <b>${esc(r.email)}</b> にお送りしました。<br>
     届かない場合は迷惑メールフォルダもご確認ください。</p>
-    <p class="mailnote">当日の流れや開催場所の情報を確定メールに記載しております。必ずご確認をお願いします。</p>
+    <p class="mailnote">※当日の流れや開催場所の情報を確定メールに記載しております。必ずご確認をお願いします。</p>
     <p class="small">キャンセルはメール内のリンクから手続きできます。</p>
   </section>`;
 }
