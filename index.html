@@ -153,7 +153,7 @@
   <div class="hero-in">
     <p class="eyebrow">RESERVATION</p>
     <h1 id="pageTitle">参加申し込み</h1>
-    <p class="tag" id="tagline">申し込み時間1分</p>
+    <p class="tag" id="tagline">申し込み時間2分</p>
   </div>
 </section>
 <div class="wrap">
@@ -459,7 +459,7 @@ async function renderList(brandId) {
     app.innerHTML = `<section class="card" style="text-align:center">現在お申し込み受付中のイベントはありません。<br>次回の開催はInstagramでお知らせします。</section>`;
     return;
   }
-  $('#pageTitle').textContent = '直近の開催';
+  $('#pageTitle').textContent = '参加申し込み';
   const order = r.seriesOrder || [];
   const groups = [];
   r.events.forEach((ev, i) => {
