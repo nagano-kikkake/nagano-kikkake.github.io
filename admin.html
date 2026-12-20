@@ -23,7 +23,7 @@
   .ev h3{margin:6px 0 2px;font-size:18px;font-family:var(--serif)}
   .muted{color:var(--sub);font-size:13px}
   .chip{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 9px;background:var(--soft);color:var(--accent)}
-  .chip.gray{background:#eee;color:#777} .chip.ng{background:#fdecea;color:var(--ng)} .chip.ok{background:#e4f3ee;color:var(--ok)}
+  .chip.gray{background:#eee;color:#777} .chip.ng{background:#fdecea;color:var(--ng)} .chip.ok{background:#e4f3ee;color:var(--ok)} .chip.warn{background:#fff4dc;color:#8a5a00}
   .bars{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}
   .bar .lbl{display:flex;justify-content:space-between;font-size:13px}
   .bar .track{height:8px;background:#f0ebe6;border-radius:99px;overflow:hidden}
@@ -200,7 +200,7 @@ function bkRow(b) {
       <span class="g ${b.gender === '男性' ? 'm' : 'f'}">${b.gender === '男性' ? '男' : '女'}</span>
       <span class="n">${esc(b.name)} <small class="muted">${esc(b.age)}歳</small>${b.groupId ? `<small class="muted">　👥${b.groupId === b.bookingId ? '代表' : esc(b.groupName) + 'さんと'}</small>` : ''}</span>
       ${cx ? `<span class="chip ng">キャンセル${Number(b.cancelFee) ? ' ' + yen(b.cancelFee) : ''}</span>` :
-        `<span class="chip ${b.paid === '済' ? 'ok' : 'gray'}">${b.paid === '済' ? '支払済' : '未払'}</span>${b.attended ? `<span class="chip ${b.attended === '出席' ? 'ok' : 'ng'}">${esc(b.attended)}${b.attended === '欠席' && Number(b.cancelFee) ? ' ' + yen(b.cancelFee) : ''}</span>` : ''}`}
+        `<span class="chip ${b.paid === '済' ? 'ok' : 'gray'}">${b.paid === '済' ? '支払済' : '未払'}</span>${b.feeStatus ? `<span class="chip ${b.feeStatus === '入金確認' ? 'ok' : b.feeStatus === '連絡あり' ? 'warn' : b.feeStatus === '催促停止' ? 'ng' : 'gray'}">${esc(b.feeStatus)}${b.feeStatus === '請求中' && b.feeRemindCount ? '（催促' + esc(b.feeRemindCount) + '回）' : ''}</span>` : ''}${b.attended ? `<span class="chip ${b.attended === '出席' ? 'ok' : 'ng'}">${esc(b.attended)}${b.attended === '欠席' && Number(b.cancelFee) ? ' ' + yen(b.cancelFee) : ''}</span>` : ''}`}
     </div>
     <div class="detail">
       <div>${esc(b.kana)}</div>
@@ -215,7 +215,7 @@ function bkRow(b) {
       </div>
       <label>管理メモ</label>
       <textarea id="memo-${esc(b.bookingId)}">${esc(b.adminMemo)}</textarea>
-      ${Number(b.cancelFee) > 0 && b.paid !== '済' ? `<div class="row"><button class="sm p" onclick="feeReq('${b.bookingId}', this)">キャンセル料 ${yen(b.cancelFee)} の請求メールを送る</button></div><div class="muted" style="font-size:12px;margin-top:4px">入金を確認したら「支払済」を押してください</div>` : ''}
+      ${Number(b.cancelFee) > 0 && b.paid !== '済' ? `<div class="row"><button class="sm p" onclick="feeReq('${b.bookingId}', this)">キャンセル料 ${yen(b.cancelFee)} の請求メールを送る</button></div><div class="muted" style="font-size:12px;margin-top:4px">入金を確認したら「支払済」を押してください（自動で請求した方には、確認完了メールが届きます）</div>` : ''}
       <div class="row"><button class="sm" onclick="upd('${b.bookingId}',{adminMemo:document.getElementById('memo-${esc(b.bookingId)}').value})">メモを保存</button>
         ${cx ? `<button class="sm" onclick="if(confirm('キャンセルを取り消して確定に戻しますか？（定員を超える場合があります）'))upd('${b.bookingId}',{status:'確定'})">確定に戻す</button>`
              : `<button class="sm d" onclick="cancelBk('${b.bookingId}',${Number(b.suggestedFee) || 0})">キャンセルにする</button>`}
