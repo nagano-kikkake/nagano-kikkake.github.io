@@ -200,7 +200,7 @@ function bkRow(b) {
       <span class="g ${b.gender === '男性' ? 'm' : 'f'}">${b.gender === '男性' ? '男' : '女'}</span>
       <span class="n">${esc(b.name)} <small class="muted">${esc(b.age)}歳</small>${b.groupId ? `<small class="muted">　👥${b.groupId === b.bookingId ? '代表' : esc(b.groupName) + 'さんと'}</small>` : ''}</span>
       ${cx ? `<span class="chip ng">キャンセル${Number(b.cancelFee) ? ' ' + yen(b.cancelFee) : ''}</span>` :
-        `<span class="chip ${b.paid === '済' ? 'ok' : 'gray'}">${b.paid === '済' ? '支払済' : '未払'}</span>${b.feeStatus ? `<span class="chip ${b.feeStatus === '入金確認' ? 'ok' : b.feeStatus === '連絡あり' ? 'warn' : b.feeStatus === '催促停止' ? 'ng' : 'gray'}">${esc(b.feeStatus)}${b.feeStatus === '請求中' && b.feeRemindCount ? '（催促' + esc(b.feeRemindCount) + '回）' : ''}</span>` : ''}${b.attended ? `<span class="chip ${b.attended === '出席' ? 'ok' : 'ng'}">${esc(b.attended)}${b.attended === '欠席' && Number(b.cancelFee) ? ' ' + yen(b.cancelFee) : ''}</span>` : ''}`}
+        `<span class="chip ${b.paid === '済' ? 'ok' : 'gray'}">${b.paid === '済' ? '支払済' : '未払'}</span>${b.feeStatus ? `<span class="chip ${b.feeStatus === '入金確認' ? 'ok' : b.feeStatus === '連絡あり' || b.feeStatus === '情報不足' ? 'warn' : b.feeStatus === '催促停止' ? 'ng' : 'gray'}">${esc(b.feeStatus)}${b.feeStatus === '請求中' && b.feeRemindCount ? '（催促' + esc(b.feeRemindCount) + '回）' : ''}</span>` : ''}${b.attended ? `<span class="chip ${b.attended === '出席' ? 'ok' : 'ng'}">${esc(b.attended)}${b.attended === '欠席' && Number(b.cancelFee) ? ' ' + yen(b.cancelFee) : ''}</span>` : ''}`}
     </div>
     <div class="detail">
       <div>${esc(b.kana)}</div>
