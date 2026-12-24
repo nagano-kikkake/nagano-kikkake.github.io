@@ -21,6 +21,11 @@
   .tile{background:#FDFBF7;border:1px solid var(--line);border-radius:2px;padding:12px}
   .tile .k{font-size:12px;color:var(--sub)} .tile .v{font-size:24px;font-weight:700;font-family:var(--serif);font-variant-numeric:tabular-nums}
   .ev h3{margin:6px 0 2px;font-size:18px;font-family:var(--serif)}
+  .eh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .eh .d{font-size:21px;font-weight:700;font-family:var(--serif);font-variant-numeric:tabular-nums}
+  .eh .t{font-size:14px;font-weight:700;color:var(--accent)}
+  .ev .ft{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .ev .ft .muted{margin-left:auto;font-size:12px}
   .muted{color:var(--sub);font-size:13px}
   .chip{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 9px;background:var(--soft);color:var(--accent)}
   .chip.gray{background:#eee;color:#777} .chip.ng{background:#fdecea;color:var(--ng)} .chip.ok{background:#e4f3ee;color:var(--ok)} .chip.warn{background:#fff4dc;color:#8a5a00}
@@ -74,7 +79,10 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const yen = n => { const v = Math.round(Number(n || 0)); return (v < 0 ? '-¥' : '¥') + Math.abs(v).toLocaleString('ja-JP'); };
 const root = $('#root');
-let TOKEN = localStorage.getItem('adm_token') || '';
+// 合鍵リンク（…?page=admin&k=… / admin.html?k=…）で開いたときは、パスワードなしで入れる
+const LINK_KEY = (typeof BOOT === 'object' && BOOT && BOOT.k) || new URLSearchParams(location.search).get('k') || '';
+try { if (LINK_KEY) localStorage.setItem('adm_token', LINK_KEY); } catch (e) {}
+let TOKEN = LINK_KEY || localStorage.getItem('adm_token') || '';
 let DASH = null, CUR = null, FILTER = '確定';
 
 function run(fn, ...args) {
@@ -110,7 +118,11 @@ function showLogin(msg) {
   };
   $('#lg').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
-function logout() { TOKEN = ''; localStorage.removeItem('adm_token'); showLogin(); }
+function logout() {
+  TOKEN = '';
+  try { Object.keys(localStorage).forEach(k => { if (k.indexOf('adm_') === 0) localStorage.removeItem(k); }); } catch (e) {}
+  showLogin();
+}
 
 /* ---------- ホーム ---------- */
 function bar(label, n, cap, color) {
@@ -121,42 +133,68 @@ function chipFor(status) {
   const cls = { '受付中': '', '満員': 'ok', '受付停止': 'gray', '非公開': 'gray', '中止': 'ng', '終了': 'gray' }[status] ?? 'gray';
   return `<span class="chip ${cls}">${esc(status)}</span>`;
 }
+/* 表示を速くするため、前回の内容をこの端末に覚えておき、まずそれを出してから最新に差し替える */
+let VIEW = '';
+const BK = {};
+function cacheGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function cacheSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function nextEvents() {
+  return (DASH ? DASH.events : []).filter(r => r.upcoming && ['非公開', '中止'].indexOf(r.ev.status) < 0).slice(0, 4);
+}
 async function home() {
   if (!TOKEN) return showLogin();
-  root.innerHTML = topBar('管理ダッシュボード') + '<div class="wrap muted">読み込み中…</div>';
-  try { DASH = await run('admin_getDashboard', TOKEN); } catch (e) { return; }
-  const s = DASH.summary;
-  const evs = DASH.events;
-  const up = evs.filter(r => r.upcoming), past = evs.filter(r => !r.upcoming);
+  VIEW = 'home';
+  const cached = cacheGet('adm_dash');
+  if (cached) { DASH = cached; renderHome(); }
+  else root.innerHTML = topBar('管理ダッシュボード') + '<div class="wrap muted">読み込み中…</div>';
+  let fresh;
+  try { fresh = await run('admin_getDashboard', TOKEN); } catch (e) { return; }
+  const changed = !cached || JSON.stringify(fresh) !== JSON.stringify(DASH);
+  DASH = fresh; cacheSet('adm_dash', DASH);
+  if (VIEW === 'home' && changed) renderHome();
+  nextEvents().forEach(r => loadBookings(r.ev.eventId)); // 予約者一覧を先に読んでおく
+}
+function renderHome() {
+  VIEW = 'home';
+  const up = nextEvents();
   root.innerHTML = topBar('管理ダッシュボード') + `<div class="wrap">
-    <div class="tiles">
-      <div class="tile"><div class="k">これからのイベント</div><div class="v">${s.upcomingEvents}<small>件</small></div></div>
-      <div class="tile"><div class="k">これからの予約</div><div class="v">${s.upcomingBookings}<small>名</small></div></div>
-      <div class="tile"><div class="k">${esc(s.monthLabel)}の見込み売上</div><div class="v">${yen(s.monthRevenue)}</div></div>
-      <div class="tile"><div class="k">${esc(s.monthLabel)}の見込み利益</div><div class="v">${yen(s.monthProfit)}</div></div>
-    </div>
     ${up.length ? up.map(evCard).join('') : '<div class="card muted">これからのイベントはありません。右下の「＋」から追加できます。</div>'}
-    ${past.length ? `<details class="card"><summary>過去のイベント（${past.length}件）・累計 売上 ${yen(s.totalRevenue)} ／ 利益 ${yen(s.totalProfit)}</summary><div style="margin-top:10px">${past.map(evCard).join('')}</div></details>` : ''}
-    <div class="card muted" style="font-size:12px">
-      今日あと送れるメール: ${DASH.mailQuota}通（Gmail無料アカウントは1日100通まで）<br>
-      <button class="sm" style="margin-top:8px" onclick="exportObs(this)">Obsidianへ今すぐ書き出す</button>
-      ${DASH.webUrl ? '' : '<div class="err">「設定」シートの WEBAPP_URL が空です。メール内のリンクが動かないので設定してください。</div>'}
-    </div>
   </div><button class="p fab" onclick="editEvent()">＋ イベント</button>`;
+}
+// 「12月26日（土）」と「20代回」だけを出す（年・会場・時刻は省く）
+function shortDate(e) { return String(e.dateLabel || e.date || '').replace(/^\d{4}年/, ''); }
+function shortName(e) { const m = String(e.title || '').match(/(\d0)代/); return m ? m[1] + '代回' : String(e.title || ''); }
+function stateChip(r) {
+  const s = r.accept && r.accept !== '受付中' ? r.accept : (r.ev.status !== '受付中' ? r.ev.status : '');
+  return s ? chipFor(s) : '';
 }
 function evCard(r) {
   const e = r.ev, st = r.st;
   return `<div class="card ev">
-    ${chipFor(e.status)} ${r.accept !== e.status && r.accept ? `<span class="chip gray">${esc(r.accept)}</span>` : ''}
-    <h3>${esc(e.title)}</h3>
-    <div class="muted">${esc(e.dateLabel)} ${esc(e.startTime)}〜 ／ ${esc(e.venue)}</div>
+    <div class="eh"><span class="d">${esc(shortDate(e))}</span><span class="t">${esc(shortName(e))}</span>${stateChip(r)}</div>
     <div class="bars">${bar('男性', st.male, st.capMale, 'var(--m)')}${bar('女性', st.female, st.capFemale, 'var(--f)')}</div>
-    <div class="money"><span>売上 <b>${yen(st.revenue + st.cancelFees)}</b></span><span>経費 ${yen(st.cost)}</span><span>利益 <b>${yen(st.profit)}</b></span>
-      ${st.minParticipants ? `<span>最少催行 ${st.minParticipants}名 ${st.total >= st.minParticipants ? '✅' : '⚠️'}</span>` : ''}</div>
-    <div class="row"><button class="p sm" onclick="openEvent('${esc(e.eventId)}')">予約者 ${st.total}名を見る</button>
+    <div class="ft"><button class="p sm" onclick="openEvent('${esc(e.eventId)}')">予約者を見る</button>
       <button class="sm" onclick="editEvent('${esc(e.eventId)}')">編集</button>
-      <button class="sm" onclick="copyUrl('${esc(e.eventId)}')">申込URLをコピー</button></div>
+      ${st.minParticipants ? `<span class="muted">最少${st.minParticipants}名 ${st.total >= st.minParticipants ? '✅' : '⚠️'}</span>` : ''}</div>
   </div>`;
+}
+async function loadBookings(id) {
+  let d;
+  try { d = await run('admin_getBookings', TOKEN, id); } catch (e) { return null; }
+  const changed = JSON.stringify(d) !== JSON.stringify(BK[id]);
+  BK[id] = d; cacheSet('adm_bk_' + id, d);
+  if (VIEW === 'event:' + id && changed) { CUR = d; rerenderEvent(); }
+  return d;
+}
+async function refreshCur() {
+  const id = CUR.ev.eventId;
+  const d = await run('admin_getBookings', TOKEN, id);
+  BK[id] = d; cacheSet('adm_bk_' + id, d); CUR = d; rerenderEvent();
+}
+function rerenderEvent() {
+  const open = [...document.querySelectorAll('.bk.open')].map(el => el.id);
+  renderEvent();
+  open.forEach(i => { const el = document.getElementById(i); if (el) el.classList.add('open'); });
 }
 function applyUrl(id) { return (DASH && DASH.webUrl ? DASH.webUrl : '') + '?event=' + encodeURIComponent(id); }
 async function copyUrl(id) {
@@ -171,21 +209,23 @@ async function exportObs(btn) {
 
 /* ---------- 予約者一覧 ---------- */
 async function openEvent(id) {
-  root.innerHTML = topBar('予約者', 'home()') + '<div class="wrap muted">読み込み中…</div>';
-  try { CUR = await run('admin_getBookings', TOKEN, id); } catch (e) { return; }
-  renderEvent();
+  VIEW = 'event:' + id;
+  const c = BK[id] || cacheGet('adm_bk_' + id);
+  if (c) { CUR = c; renderEvent(); }
+  else root.innerHTML = topBar('予約者', 'backHome()') + '<div class="wrap muted">読み込み中…</div>';
+  window.scrollTo(0, 0);
+  const d = await loadBookings(id);
+  if (!c && d && VIEW === 'event:' + id) { CUR = d; renderEvent(); }
 }
+function backHome() { home(); }
 function renderEvent() {
+  VIEW = 'event:' + CUR.ev.eventId;
   const e = CUR.ev, st = CUR.st;
   const list = CUR.bookings.filter(b => FILTER === 'all' || b.status === FILTER);
-  root.innerHTML = topBar(e.title, 'home()') + `<div class="wrap">
+  root.innerHTML = topBar(shortDate(e) + ' ' + shortName(e), 'backHome()') + `<div class="wrap">
     <div class="card">
-      ${chipFor(e.status)} <span class="muted">${esc(e.dateLabel)} ${esc(e.startTime)}〜</span>
       <div class="bars">${bar('男性', st.male, st.capMale, 'var(--m)')}${bar('女性', st.female, st.capFemale, 'var(--f)')}</div>
-      <div class="money"><span>売上 <b>${yen(st.revenue + st.cancelFees)}</b></span><span>回収済 ${yen(st.collected)}</span><span>利益 <b>${yen(st.profit)}</b></span><span>出席 ${st.attendedCount}名</span></div>
-      <div class="url" style="margin-top:10px">${esc(applyUrl(e.eventId))}</div>
-      <div class="row"><button class="sm" onclick="copyUrl('${esc(e.eventId)}')">申込URLをコピー</button>
-        <button class="sm" onclick="editEvent('${esc(e.eventId)}')">イベントを編集</button>
+      <div class="row"><button class="sm" onclick="editEvent('${esc(e.eventId)}')">イベントを編集</button>
         <button class="sm" onclick="addBooking()">＋ 手動で予約追加</button></div>
     </div>
     <div class="tabs">${[['確定', '確定 ' + st.total], ['キャンセル', 'キャンセル ' + st.cancelled], ['all', 'すべて']].map(([k, l]) =>
@@ -227,13 +267,13 @@ async function upd(id, patch) {
   try { await guard(run('admin_updateBooking', TOKEN, id, patch)); toast('保存しました'); }
   catch (e) { return; }
   const keepOpen = id;
-  CUR = await run('admin_getBookings', TOKEN, CUR.ev.eventId); renderEvent();
+  await refreshCur();
   const el = document.getElementById('bk-' + keepOpen); if (el) el.classList.add('open');
 }
 async function feeReq(id, btn) {
   btn.disabled = true;
   try { await guard(run('admin_sendFeeRequest', TOKEN, id)); toast('請求メールを送りました'); } catch (e) { btn.disabled = false; return; }
-  CUR = await run('admin_getBookings', TOKEN, CUR.ev.eventId); renderEvent();
+  await refreshCur();
   const el = document.getElementById('bk-' + id); if (el) el.classList.add('open');
 }
 async function cancelBk(id, fee) {
@@ -241,9 +281,10 @@ async function cancelBk(id, fee) {
   if (v === null) return;
   const mail = confirm('お客様にキャンセル確認メールを送りますか？');
   try { await guard(run('admin_cancelBooking', TOKEN, id, v, mail)); toast('キャンセルにしました'); } catch (e) { return; }
-  CUR = await run('admin_getBookings', TOKEN, CUR.ev.eventId); renderEvent();
+  await refreshCur();
 }
 function addBooking() {
+  VIEW = 'add';
   const e = CUR.ev;
   root.innerHTML = topBar('手動で予約追加', `renderEvent()`) + `<div class="wrap"><div class="card">
     <div class="muted">InstagramのDMや電話で受けた予約を登録します。定員・年齢チェックは行いません。</div>
@@ -271,6 +312,7 @@ function addBooking() {
 
 /* ---------- イベント作成・編集 ---------- */
 function editEvent(id) {
+  VIEW = 'edit';
   const r = id && DASH ? DASH.events.find(x => x.ev.eventId === id) : null;
   const e = r ? r.ev : (CUR && CUR.ev.eventId === id ? CUR.ev : {});
   const last = !id && DASH && DASH.events.length ? DASH.events[0].ev : null; // 新規は直近のイベントを下書きに
@@ -298,20 +340,19 @@ function editEvent(id) {
     <div class="sect">締切・催行</div>
     <div class="g2">${f('minParticipants', '最少催行人数', 'number')}${f('minCheckDaysBefore', '何日前に判定', 'number')}</div>
     ${f('deadline', '申込締切（例 2027-01-23 18:00／空欄=開始まで）')}
-    <div class="sect">経費（利益計算用）</div>
-    <div class="g2">${f('fixedCost', '固定費（会場費など）', 'number')}${f('costPerPerson', '1人あたり原価（飲食など）', 'number')}</div>
+    ${id && base.seriesId ? '<label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:16px"><input type="checkbox" id="e-future" style="width:auto" checked> 次回以降の同じ定期開催にも反映する（日付・締切・状態はそのまま）</label>' : ''}
     <button class="p" style="width:100%;margin-top:18px;padding:12px" id="e-go">保存する</button><div class="err" id="e-err"></div>
   </div></div>`;
   $('#e-go').onclick = async () => {
     const keys = ['brandId', 'status', 'title', 'date', 'startTime', 'endTime', 'venue', 'address', 'capMale', 'capFemale', 'priceMale', 'priceFemale',
-      'ageMinMale', 'ageMaxMale', 'ageMinFemale', 'ageMaxFemale', 'conditions', 'description', 'minParticipants', 'minCheckDaysBefore', 'deadline', 'fixedCost', 'costPerPerson', 'venueGuide'];
+      'ageMinMale', 'ageMaxMale', 'ageMinFemale', 'ageMaxFemale', 'conditions', 'description', 'minParticipants', 'minCheckDaysBefore', 'deadline', 'venueGuide'];
     const data = { eventId: id || '' }; keys.forEach(k => { data[k] = $('#e-' + k).value; });
     $('#e-go').disabled = true;
-    try { const r = await run('admin_saveEvent', TOKEN, data); toast('保存しました'); await home(); if (!id) copyHint(r.eventId); }
+    try { const r = await run('admin_saveEvent', TOKEN, data, !!(document.getElementById('e-future') && document.getElementById('e-future').checked)); toast('保存しました'); await home(); if (!id) copyHint(r.eventId); }
     catch (ex) { $('#e-err').textContent = ex.message; $('#e-go').disabled = false; }
   };
 }
-function copyHint(id) { toast('作成しました。「申込URLをコピー」でInstagramに貼れます'); }
+function copyHint(id) { toast('作成しました'); }
 
 TOKEN ? home() : showLogin();
 </script>
