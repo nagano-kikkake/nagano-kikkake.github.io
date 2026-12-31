@@ -74,7 +74,7 @@
 <div id="root"></div>
 <div class="toast" id="toast"></div>
 <script>
-const BOOT = { api: 'https://script.google.com/macros/s/AKfycbzOblmG6dU49yf68-LbCeiSkj5FQ8l7k2NMoPJNsYZ909L_NTsn2MDP5JhBCuSsIucc/exec' };
+const BOOT = { api: 'https://script.google.com/macros/s/AKfycbzETCYbElyyHql2EYsO9FTNkucz923geHrPkyCGx37B0vVv_RT2_re-T3TanS4jVqdvRA/exec' };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const yen = n => { const v = Math.round(Number(n || 0)); return (v < 0 ? '-¥' : '¥') + Math.abs(v).toLocaleString('ja-JP'); };

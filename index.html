@@ -166,7 +166,7 @@
 <footer><div class="in" id="footer"></div></footer>
 
 <script>
-const BOOT = { eventId: new URLSearchParams(location.search).get('event') || '', brandId: new URLSearchParams(location.search).get('brand') || 'kikkake', api: 'https://script.google.com/macros/s/AKfycbzOblmG6dU49yf68-LbCeiSkj5FQ8l7k2NMoPJNsYZ909L_NTsn2MDP5JhBCuSsIucc/exec' };
+const BOOT = { eventId: new URLSearchParams(location.search).get('event') || '', brandId: new URLSearchParams(location.search).get('brand') || 'kikkake', api: 'https://script.google.com/macros/s/AKfycbzETCYbElyyHql2EYsO9FTNkucz923geHrPkyCGx37B0vVv_RT2_re-T3TanS4jVqdvRA/exec' };
 /* 一覧のデータ取得を、写真・動画の読み込みより先に始める（表示までの時間短縮） */
 window.PRE = (BOOT.api && !BOOT.eventId)
   ? fetch(BOOT.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'api_listEvents', args: [BOOT.brandId] }) }).then(r => r.json()).catch(() => null)

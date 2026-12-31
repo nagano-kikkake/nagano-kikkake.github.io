@@ -50,7 +50,7 @@
   <div id="app" class="card msg">読み込み中…</div>
 </div>
 <script>
-const BOOT = { token: new URLSearchParams(location.search).get('t') || '', api: 'https://script.google.com/macros/s/AKfycbzOblmG6dU49yf68-LbCeiSkj5FQ8l7k2NMoPJNsYZ909L_NTsn2MDP5JhBCuSsIucc/exec' };
+const BOOT = { token: new URLSearchParams(location.search).get('t') || '', api: 'https://script.google.com/macros/s/AKfycbzETCYbElyyHql2EYsO9FTNkucz923geHrPkyCGx37B0vVv_RT2_re-T3TanS4jVqdvRA/exec' };
 function call(fn, ...args) {
   if (window.google && google.script && google.script.run)
     return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
