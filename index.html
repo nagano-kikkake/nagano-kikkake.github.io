@@ -131,6 +131,9 @@
   .ev-date span{font-family:var(--sans);font-size:14px;font-weight:400;color:var(--sub);margin-left:10px;letter-spacing:0}
   .ev-price{display:flex;gap:18px;font-size:12px;color:#A39890;margin-top:10px}
   .ev-price b{font-family:var(--sans);font-size:13px;font-weight:400;color:#A39890;margin-left:4px}
+  .done .spamnote{border:2px solid var(--accent);background:#fff;padding:14px 16px;margin:18px 0 6px;text-align:left;font-size:15px;line-height:1.7}
+  .done .spamnote b{color:var(--accent);white-space:nowrap}
+  .done .spamnote small{display:block;font-size:13px;color:var(--sub);margin-top:4px}
   .done .mailnote{background:var(--beige);padding:14px 16px;font-size:14px;font-weight:700;color:var(--ink);margin:18px 0 10px;text-align:left}
   .done .small{font-size:12px;color:var(--sub)}
   .ev-list .item .go{display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
@@ -453,13 +456,13 @@ function renderDone(r) {
   app.innerHTML = `<section class="card done">
     ${PHOTOS[2] ? `<img class="done-photo" src="${PHOTOS[2].src}" alt="${esc(PHOTOS[2].alt)}">` : '<div class="check">✓</div>'}
     <p class="eyebrow center">THANK YOU</p><h2>ご予約が確定しました</h2>
+    <div class="spamnote">確定メールが届かない場合は、<b>迷惑メールフォルダ</b>をご確認ください。<small>差出人：nagano.kikkake@gmail.com</small></div>
     <p class="mailnote">※この後お送りするメールに、当日の流れや開催場所などの情報を記載しております。必ずご確認ください。</p>
     <p>${esc(r.event.title)}<br>${esc(r.event.dateLabel)} ${esc(r.event.startTime)}〜<br>${esc(r.event.venue)}</p>
     <p>${r.people.map(p => esc(p.name) + ' 様（' + esc(p.gender) + '）参加費 <b>' + yen(p.price) + '</b>').join('<br>')}<br><small>（当日現金払い）</small></p>
     <div>予約ID</div><div class="id">${esc(r.bookingId)}</div>
     <p style="font-size:14px;color:var(--sub)">確定メールを <b>${esc(r.email)}</b> にお送りしました。<br>
-    届かない場合は迷惑メールフォルダもご確認ください。</p>
-    <p class="mailnote">※この後お送りするメールに、当日の流れや開催場所などの情報を記載しております。必ずご確認ください。</p>
+    届かない場合は<b>迷惑メールフォルダ</b>をご確認ください。</p>
     <p class="small">キャンセルはメール内のリンクから手続きできます。</p>
   </section>`;
 }
